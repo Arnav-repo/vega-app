@@ -1,3 +1,4 @@
+```react
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
 import { View, Pressable, useWindowDimensions } from 'react-native';
 import React, { useEffect, useState, useRef, useMemo, useCallback, memo } from 'react';
@@ -11,6 +12,7 @@ import {useBrowsingProvider} from '../lib/hooks/useVisibleProviders';
 import { settingsStorage } from '../lib/storage';
 import { FlashList } from '@shopify/flash-list';
 import { BlurView } from 'expo-blur';
+import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
 import SkeletonLoader from '../components/Skeleton';
 import { providerManager } from '../lib/services/ProviderManager';
 import IconButton from '../components/ui/IconButton';
@@ -37,6 +39,291 @@ const LIST_POSTER_HEIGHT = 100;
 const GRID_SCREEN_PADDING = 16;
 const GRID_ITEM_MARGIN = 12;
 const GRID_POSTER_ASPECT_RATIO = GRID_POSTER_HEIGHT / GRID_POSTER_WIDTH;
+
+type SourceBrandId =
+  | 'netflix'
+  | 'hotstar'
+  | 'disney'
+  | 'prime'
+  | 'castle'
+  | 'moviebox'
+  | 'sonyliv'
+  | 'zee5'
+  | 'jiocinema'
+  | 'appletv'
+  | 'max'
+  | 'crunchyroll'
+  | 'hulu'
+  | 'paramount'
+  | 'youtube'
+  | 'mxplayer'
+  | 'generic';
+
+interface SourceBrandStyle {
+  id: SourceBrandId;
+  bg: string;
+  border: string;
+  accent: string;
+  text: string;
+  shortLabel?: string;
+}
+
+const FALLBACK_COLORS = [
+  { bg: '#1E293B', border: '#38BDF8', accent: '#38BDF8', text: '#E0F2FE' },
+  { bg: '#2E1065', border: '#A855F7', accent: '#C084FC', text: '#F3E8FF' },
+  { bg: '#064E3B', border: '#10B981', accent: '#34D399', text: '#D1FAE5' },
+  { bg: '#451A03', border: '#F59E0B', accent: '#FBBF24', text: '#FEF3C7' },
+  { bg: '#4C0519', border: '#FB7185', accent: '#FDA4AF', text: '#FFE4E6' },
+];
+
+function parseSourceTag(rawTag: string): { isLive: boolean; sourceName: string } {
+  const trimmed = rawTag.trim();
+  if (!trimmed) return { isLive: false, sourceName: '' };
+  if (/^LIVE$/i.test(trimmed)) return { isLive: true, sourceName: '' };
+  const liveMatch = trimmed.match(/^LIVE\s*[·•|-]\s*(.+)$/i);
+  if (liveMatch) {
+    return { isLive: true, sourceName: liveMatch[1].trim() };
+  }
+  return { isLive: false, sourceName: trimmed };
+}
+
+function getSourceBrand(sourceName: string): SourceBrandStyle {
+  const norm = sourceName.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (norm.includes('netflix') || norm === 'nf') {
+    return { id: 'netflix', bg: '#141414', border: '#E50914', accent: '#E50914', text: '#FFFFFF' };
+  }
+  if (norm.includes('hotstar') || norm.includes('jiohotstar')) {
+    return { id: 'hotstar', bg: '#0A1D56', border: '#2563EB', accent: '#38BDF8', text: '#FFFFFF' };
+  }
+  if (norm.includes('disney')) {
+    return { id: 'disney', bg: '#0B1E5B', border: '#1D4ED8', accent: '#60A5FA', text: '#FFFFFF' };
+  }
+  if (norm.includes('prime') || norm.includes('amazon')) {
+    return { id: 'prime', bg: '#0F171E', border: '#00A8E1', accent: '#00A8E1', text: '#FFFFFF' };
+  }
+  if (norm.includes('castle')) {
+    return { id: 'castle', bg: '#2E1065', border: '#8B5CF6', accent: '#C4B5FD', text: '#FFFFFF' };
+  }
+  if (norm.includes('moviebox')) {
+    const isIndia = /\bin\b|india/i.test(sourceName);
+    return {
+      id: 'moviebox',
+      bg: '#1F1218',
+      border: isIndia ? '#F59E0B' : '#E11D48',
+      accent: isIndia ? '#FBBF24' : '#FB7185',
+      text: '#FFFFFF',
+      shortLabel: isIndia ? 'IN' : undefined,
+    };
+  }
+  if (norm.includes('sonyliv') || norm.includes('sony')) {
+    return { id: 'sonyliv', bg: '#111827', border: '#F59E0B', accent: '#FBBF24', text: '#FFFFFF' };
+  }
+  if (norm.includes('zee5') || norm.includes('zee')) {
+    return { id: 'zee5', bg: '#2D0A4E', border: '#A855F7', accent: '#D8B4FE', text: '#FFFFFF' };
+  }
+  if (norm.includes('jiocinema') || norm.includes('jio')) {
+    return { id: 'jiocinema', bg: '#3B0726', border: '#EC4899', accent: '#F472B6', text: '#FFFFFF' };
+  }
+  if (norm.includes('apple')) {
+    return { id: 'appletv', bg: '#1C1C1E', border: '#8E8E93', accent: '#FFFFFF', text: '#FFFFFF' };
+  }
+  if (norm.includes('hbo') || norm === 'max' || norm.includes('hbomax')) {
+    return { id: 'max', bg: '#07144D', border: '#3B82F6', accent: '#93C5FD', text: '#FFFFFF' };
+  }
+  if (norm.includes('crunchyroll')) {
+    return { id: 'crunchyroll', bg: '#2C1204', border: '#F47521', accent: '#F47521', text: '#FFFFFF' };
+  }
+  if (norm.includes('hulu')) {
+    return { id: 'hulu', bg: '#06281A', border: '#1CE783', accent: '#1CE783', text: '#FFFFFF' };
+  }
+  if (norm.includes('paramount')) {
+    return { id: 'paramount', bg: '#062052', border: '#0064FF', accent: '#60A5FA', text: '#FFFFFF' };
+  }
+  if (norm.includes('youtube') || norm === 'yt') {
+    return { id: 'youtube', bg: '#2B0909', border: '#FF0000', accent: '#FF0000', text: '#FFFFFF' };
+  }
+  if (norm.includes('mxplayer') || norm === 'mx') {
+    return { id: 'mxplayer', bg: '#082040', border: '#0078FF', accent: '#38BDF8', text: '#FFFFFF' };
+  }
+
+  let hash = 0;
+  for (let i = 0; i < norm.length; i++) {
+    hash = (hash * 31 + norm.charCodeAt(i)) % FALLBACK_COLORS.length;
+  }
+  const palette = FALLBACK_COLORS[Math.abs(hash) % FALLBACK_COLORS.length];
+  return { id: 'generic', ...palette };
+}
+
+function getSourceInitials(sourceName: string): string {
+  const words = sourceName
+    .trim()
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return sourceName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'TV';
+}
+
+const ProviderSourceLogo = memo(({ sourceName }: { sourceName: string }) => {
+  const brand = getSourceBrand(sourceName);
+
+  const renderGlyph = () => {
+    switch (brand.id) {
+      case 'netflix':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Path d="M6 3h3.2v18H6V3z" fill="#B20710" />
+            <Path d="M14.8 3H18v18h-3.2V3z" fill="#B20710" />
+            <Path d="M6 3h3.3l8.7 18h-3.3L6 3z" fill="#E50914" />
+          </Svg>
+        );
+      case 'hotstar':
+      case 'disney':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Polygon
+              points="12,2.5 14.3,9.2 21.5,9.2 15.7,13.4 17.9,20.2 12,16.1 6.1,20.2 8.3,13.4 2.5,9.2 9.7,9.2"
+              fill={brand.accent}
+            />
+          </Svg>
+        );
+      case 'prime':
+        return (
+          <Svg width={26} height={24} viewBox="0 0 26 24">
+            <Path
+              d="M3 13.5c3.2 3.2 8.2 4.5 14.2 3.2 1.8-.4 3.4-1.1 4.6-2"
+              stroke="#00A8E1"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              fill="none"
+            />
+            <Path
+              d="M19.5 13.2l3.3.6-.8 3.2"
+              stroke="#00A8E1"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <Polygon points="10,5.5 10,11.5 15.5,8.5" fill="#FFFFFF" />
+          </Svg>
+        );
+      case 'castle':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Path
+              d="M4 19V8h2.5v2.5H9V6h2.2v2.5h1.6V6H15v4.5h2.5V8H20v11H4zm6.5 0v-4.2c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V19h-3z"
+              fill={brand.accent}
+            />
+          </Svg>
+        );
+      case 'moviebox':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Rect
+              x={3}
+              y={5}
+              width={18}
+              height={14}
+              rx={3}
+              stroke={brand.accent}
+              strokeWidth={2}
+              fill="none"
+            />
+            <Polygon points="10,9 10,15 15.5,12" fill={brand.accent} />
+          </Svg>
+        );
+      case 'youtube':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Rect x={2} y={5.5} width={20} height={13} rx={3.5} fill="#FF0000" />
+            <Polygon points="10,9 10,15 15.5,12" fill="#FFFFFF" />
+          </Svg>
+        );
+      case 'crunchyroll':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Circle cx={12} cy={12} r={8.5} fill="#F47521" />
+            <Circle cx={13.5} cy={12} r={5.2} fill="#2C1204" />
+            <Circle cx={15.2} cy={10.5} r={2.2} fill="#F47521" />
+          </Svg>
+        );
+      case 'mxplayer':
+      case 'jiocinema':
+        return (
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Circle cx={12} cy={12} r={8.5} stroke={brand.accent} strokeWidth={2} fill="none" />
+            <Polygon points="10,8.5 10,15.5 16,12" fill={brand.accent} />
+          </Svg>
+        );
+      default: {
+        const badgeText =
+          brand.id === 'sonyliv'
+            ? 'LIV'
+            : brand.id === 'zee5'
+              ? 'Z5'
+              : brand.id === 'max'
+                ? 'MAX'
+                : brand.id === 'hulu'
+                  ? 'hulu'
+                  : brand.id === 'appletv'
+                    ? 'tv+'
+                    : brand.id === 'paramount'
+                      ? 'P+'
+                      : getSourceInitials(sourceName);
+        return (
+          <AppText
+            role="labelSmallEmphasized"
+            numberOfLines={1}
+            style={{
+              color: brand.accent,
+              fontWeight: '900',
+              fontSize: badgeText.length > 3 ? 10 : 12,
+              letterSpacing: 0.4,
+            }}>
+            {badgeText}
+          </AppText>
+        );
+      }
+    }
+  };
+
+  return (
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        backgroundColor: brand.bg,
+        borderWidth: 1.5,
+        borderColor: brand.border,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+      }}>
+      {renderGlyph()}
+      {brand.shortLabel ? (
+        <View
+          style={{
+            position: 'absolute',
+            bottom: -4,
+            right: -4,
+            backgroundColor: brand.border,
+            borderRadius: 4,
+            paddingHorizontal: 3,
+            paddingVertical: 1,
+          }}>
+          <AppText
+            role="labelSmallEmphasized"
+            style={{ color: '#111111', fontSize: 8, fontWeight: '900' }}>
+            {brand.shortLabel}
+          </AppText>
+        </View>
+      ) : null}
+    </View>
+  );
+});
 
 const ScrollListCard = memo(({
   item,
@@ -103,9 +390,13 @@ const ScrollListCard = memo(({
     (item as any).badge ??
     (item as any).rating;
   const activeTag = rawTag != null ? String(rawTag).trim() : '';
+  const { isLive, sourceName } = parseSourceTag(activeTag);
+  const sourceBrand = sourceName.length > 0 ? getSourceBrand(sourceName) : null;
 
   const listWidth = itemRatio > 1.2 ? 110 : LIST_POSTER_WIDTH;
   const listHeight = Math.round(listWidth / itemRatio);
+  const showPosterBadge = viewType === 1 ? activeTag.length > 0 : isLive;
+  const posterBadgeText = viewType === 1 ? activeTag.toUpperCase() : 'LIVE';
 
   return (
     <Pressable
@@ -157,17 +448,18 @@ const ScrollListCard = memo(({
             height: '100%',
           }}
         />
-        {activeTag.length > 0 ? (
+        {showPosterBadge ? (
           <View
             style={{
               position: 'absolute',
               top: 5,
               right: 5,
+              maxWidth: '90%',
               borderRadius: 5,
               overflow: 'hidden',
               zIndex: 10,
               elevation: 6,
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              backgroundColor: isLive && viewType !== 1 ? '#DC2626' : 'rgba(0, 0, 0, 0.65)',
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.35,
@@ -177,12 +469,17 @@ const ScrollListCard = memo(({
               intensity={45}
               tint="systemMaterialDark"
               style={{
-                backgroundColor: 'rgba(0, 0, 0, 0.20)',
+                backgroundColor:
+                  isLive && viewType !== 1
+                    ? 'rgba(220, 38, 38, 0.85)'
+                    : 'rgba(0, 0, 0, 0.20)',
                 paddingHorizontal: 6,
                 paddingVertical: 2,
               }}>
               <AppText
                 role="labelSmallEmphasized"
+                numberOfLines={1}
+                ellipsizeMode="tail"
                 style={{
                   color: '#FFFFFF',
                   fontWeight: '800',
@@ -192,27 +489,67 @@ const ScrollListCard = memo(({
                   textShadowOffset: { width: 0, height: 1 },
                   textShadowRadius: 3,
                 }}>
-                {activeTag.toUpperCase()}
+                {posterBadgeText}
               </AppText>
             </BlurView>
           </View>
         ) : null}
       </View>
-      <AppText
-        role={viewType === 1 ? 'bodySmall' : 'bodyLargeEmphasized'}
-        numberOfLines={2}
-        style={
-          viewType === 1
-            ? { width: gridPosterWidth, marginTop: 6 }
-            : undefined
-        }
-        className={
-          viewType === 1
-            ? `text-center text-m3-on-surface ${isFocused ? 'font-bold' : ''}`
-            : `ml-3.5 flex-1 text-m3-on-surface ${isFocused ? 'font-bold' : ''}`
-        }>
-        {item.title}
-      </AppText>
+      {viewType === 1 ? (
+        <AppText
+          role="bodySmall"
+          numberOfLines={2}
+          style={{ width: gridPosterWidth, marginTop: 6 }}
+          className={`text-center text-m3-on-surface ${isFocused ? 'font-bold' : ''}`}>
+          {item.title}
+        </AppText>
+      ) : (
+        <View
+          className="ml-3.5 flex-1 flex-row items-center justify-between"
+          style={{ gap: 12 }}>
+          <View className="flex-1 justify-center">
+            <AppText
+              role="bodyLargeEmphasized"
+              numberOfLines={2}
+              className={`text-m3-on-surface ${isFocused ? 'font-bold' : ''}`}>
+              {item.title}
+            </AppText>
+            {sourceName.length > 0 && sourceBrand ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginTop: 6,
+                }}>
+                <View
+                  style={{
+                    backgroundColor: sourceBrand.bg,
+                    borderColor: sourceBrand.border,
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    paddingHorizontal: 7,
+                    paddingVertical: 2,
+                  }}>
+                  <AppText
+                    role="labelSmallEmphasized"
+                    numberOfLines={1}
+                    style={{
+                      color: sourceBrand.text,
+                      fontSize: 10.5,
+                      fontWeight: '700',
+                      letterSpacing: 0.4,
+                    }}>
+                    {sourceName.toUpperCase()}
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
+          </View>
+          {sourceName.length > 0 ? (
+            <ProviderSourceLogo sourceName={sourceName} />
+          ) : null}
+        </View>
+      )}
     </Pressable>
   );
 });
@@ -464,3 +801,4 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
 };
 
 export default ScrollList;
+```
