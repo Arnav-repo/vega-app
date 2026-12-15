@@ -1,4 +1,3 @@
-```react
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
 import { View, Pressable, useWindowDimensions } from 'react-native';
 import React, { useEffect, useState, useRef, useMemo, useCallback, memo } from 'react';
@@ -801,4 +800,3 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
 };
 
 export default ScrollList;
-```
