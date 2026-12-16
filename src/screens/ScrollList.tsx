@@ -428,13 +428,53 @@ const ScrollListCard = memo(({
         ) : null}
       </View>
       {viewType === 1 ? (
-        <AppText
-          role="bodySmall"
-          numberOfLines={2}
-          style={{ width: gridPosterWidth, marginTop: 6 }}
-          className={`text-center text-m3-on-surface ${isFocused ? 'font-bold' : ''}`}>
-          {item.title}
-        </AppText>
+        <View style={{ width: gridPosterWidth, marginTop: 6, alignItems: 'center' }}>
+          <AppText
+            role="bodySmall"
+            numberOfLines={2}
+            className={`text-center text-m3-on-surface ${isFocused ? 'font-bold' : ''}`}>
+            {item.title}
+          </AppText>
+          {sourceName.length > 0 && resolvedLogo ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 4,
+                paddingHorizontal: 6,
+                paddingVertical: 1.5,
+                borderRadius: 999,
+                backgroundColor: 'rgba(255, 255, 255, 0.07)',
+                borderWidth: 0.8,
+                borderColor: resolvedLogo.accent,
+                maxWidth: gridPosterWidth,
+              }}>
+              <View
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: 999,
+                  backgroundColor: resolvedLogo.accent,
+                  marginRight: 4,
+                }}
+              />
+              <AppText
+                role="labelSmallEmphasized"
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={{
+                  color: '#E5E7EB',
+                  fontSize: 9,
+                  fontWeight: '700',
+                  letterSpacing: 0.65,
+                  flexShrink: 1,
+                }}>
+                {sourceName.toUpperCase()}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
       ) : (
         <View
           className="ml-3.5 flex-1 flex-row items-center justify-between"
@@ -469,7 +509,7 @@ const ScrollListCard = memo(({
                       color: '#FFFFFF',
                       fontSize: 10.5,
                       fontWeight: '700',
-                      letterSpacing: 0.4,
+                      letterSpacing: 0.5,
                     }}>
                     {sourceName.toUpperCase()}
                   </AppText>
@@ -500,6 +540,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
   const [posts, setPosts] = useState<Post[]>([]);
   const { filter, providerValue } = route.params;
   const [page, setPage] = useState<number>(1);
+  const [retryCount, setRetryCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isEnd, setIsEnd] = useState<boolean>(false);
   const provider = useBrowsingProvider();
@@ -562,6 +603,14 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
   const isSearch = Boolean(route.params?.isSearch);
   const activeProviderValue = providerValue || provider?.value || '';
 
+  const handleRetry = useCallback(() => {
+    setPosts([]);
+    setPage(1);
+    setIsEnd(false);
+    setIsLoading(true);
+    setRetryCount(prev => prev + 1);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -621,7 +670,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
       cancelled = true;
       controller.abort();
     };
-  }, [page, filter, activeProviderValue, isSearch]);
+  }, [page, filter, activeProviderValue, isSearch, retryCount]);
 
   const onEndReached = async () => {
     // Don't trigger more loading if we're already loading, at the end, or initial posts haven't arrived
@@ -745,12 +794,26 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           onEndReachedThreshold={0.5}
         />
         {!isLoading && posts.length === 0 ? (
-          <View className="w-full h-full flex items-center justify-center">
+          <View className="w-full h-full flex items-center justify-center" style={{ gap: 12 }}>
             <AppText
               role="titleLargeEmphasized"
               className="text-center text-m3-on-surface-variant">
               No Content Found
             </AppText>
+            <Pressable
+              onPress={handleRetry}
+              style={{
+                paddingHorizontal: 18,
+                paddingVertical: 9,
+                borderRadius: 999,
+                backgroundColor: colors.primaryContainer,
+              }}>
+              <AppText
+                role="labelLargeEmphasized"
+                style={{ color: colors.onPrimaryContainer, fontWeight: '700' }}>
+                Retry Search
+              </AppText>
+            </Pressable>
           </View>
         ) : null}
       </View>
