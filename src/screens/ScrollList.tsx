@@ -50,6 +50,33 @@ const REAL_PROVIDER_LOGOS: Array<{ match: RegExp; url: string; accent: string }>
   { match: /castle/i, url: `${CNC_LOGOS}/CastleTvProvider/icon.png`, accent: '#8B5CF6' },
   { match: /moviebox\s*(in|india)/i, url: `${CNC_LOGOS}/MovieBoxProviderIN/icon.png`, accent: '#F59E0B' },
   { match: /moviebox/i, url: `${CNC_LOGOS}/MovieBoxProvider/icon.png`, accent: '#E11D48' },
+  { match: /rog\s*movies|lux\s*movies/i, url: `${VEGA_ASSETS}/luxMovies.png`, accent: '#38BDF8' },
+  { match: /hdhub4u/i, url: `${VEGA_ASSETS}/hdhub4u.png`, accent: '#F59E0B' },
+  { match: /movies4u/i, url: `${VEGA_ASSETS}/movies4u.png`, accent: '#EF4444' },
+  { match: /moviesdrive/i, url: `${VEGA_ASSETS}/drive.png`, accent: '#22C55E' },
+  { match: /multimovies/i, url: `${VEGA_ASSETS}/multi.png`, accent: '#A855F7' },
+  { match: /4khdhub/i, url: `${VEGA_ASSETS}/4khdhub.png`, accent: '#F59E0B' },
+  { match: /world4u/i, url: `${VEGA_ASSETS}/world4u.png`, accent: '#38BDF8' },
+  { match: /katmovies/i, url: `${VEGA_ASSETS}/katmovies.png`, accent: '#EC4899' },
+  { match: /moviesmod/i, url: `${VEGA_ASSETS}/mod.png`, accent: '#22C55E' },
+  { match: /uhdmovies/i, url: `${VEGA_ASSETS}/uhd.webp`, accent: '#3B82F6' },
+  { match: /topmovies/i, url: `${VEGA_ASSETS}/topmovies.png`, accent: '#F59E0B' },
+  { match: /extraflix/i, url: `${VEGA_ASSETS}/extraflix.png`, accent: '#EF4444' },
+  { match: /kmmovies/i, url: `${VEGA_ASSETS}/kmMovies.png`, accent: '#38BDF8' },
+  { match: /eonmovies/i, url: `${VEGA_ASSETS}/eonMovies.png`, accent: '#A855F7' },
+  { match: /zeefliz/i, url: `${VEGA_ASSETS}/zeefliz.jpg`, accent: '#EC4899' },
+  { match: /gokuhd/i, url: `${VEGA_ASSETS}/gokuHD.png`, accent: '#F97316' },
+  { match: /dramacool/i, url: `${VEGA_ASSETS}/dramacool.png`, accent: '#10B981' },
+  { match: /kisskh/i, url: `${VEGA_ASSETS}/kissKh.png`, accent: '#F472B6' },
+  { match: /cinefreak/i, url: `${VEGA_ASSETS}/cinefreak.png`, accent: '#EF4444' },
+  { match: /animesalt/i, url: `${VEGA_ASSETS}/animesalt.png`, accent: '#38BDF8' },
+  { match: /animeworld/i, url: `${VEGA_ASSETS}/animeworld.png`, accent: '#8B5CF6' },
+  { match: /kickassanime/i, url: `${VEGA_ASSETS}/kickAssAnime.png`, accent: '#F59E0B' },
+  { match: /anidream/i, url: `${VEGA_ASSETS}/aniDream.png`, accent: '#EC4899' },
+  { match: /kartoons/i, url: `${VEGA_ASSETS}/kartoons.png`, accent: '#F59E0B' },
+  { match: /torrentio/i, url: `${VEGA_ASSETS}/torrentio.png`, accent: '#8B5CF6' },
+  { match: /1flex/i, url: `${VEGA_ASSETS}/1flex.png`, accent: '#22C55E' },
+  { match: /joya9tv/i, url: `${VEGA_ASSETS}/Joya9tv.png`, accent: '#F59E0B' },
   { match: /sonyliv|sony/i, url: `${CNC_LOGOS}/SonyLIVProvider/logo.png`, accent: '#F59E0B' },
   { match: /jiotv|jiocinema|\bjio\b/i, url: `${CNC_LOGOS}/JioTVPlusProvider/logo.png`, accent: '#EC4899' },
   { match: /zee5|\bzee\b/i, url: 'https://www.google.com/s2/favicons?domain=zee5.com&sz=128', accent: '#A855F7' },
@@ -161,10 +188,12 @@ const ProviderSourceLogo = memo(({
   sourceName,
   logoUrl,
   accent,
+  size = 48,
 }: {
   sourceName: string;
   logoUrl: string | null;
   accent: string;
+  size?: number;
 }) => {
   const [failed, setFailed] = useState(false);
 
@@ -173,15 +202,16 @@ const ProviderSourceLogo = memo(({
   }, [logoUrl]);
 
   const showImage = Boolean(logoUrl) && !failed;
+  const radius = Math.max(6, Math.round(size * 0.25));
 
   return (
     <View
       style={{
-        width: 48,
-        height: 48,
-        borderRadius: 12,
+        width: size,
+        height: size,
+        borderRadius: radius,
         backgroundColor: '#16161A',
-        borderWidth: 1.25,
+        borderWidth: size >= 40 ? 1.25 : 1,
         borderColor: accent,
         overflow: 'hidden',
         alignItems: 'center',
@@ -201,8 +231,8 @@ const ProviderSourceLogo = memo(({
           style={{
             color: accent,
             fontWeight: '900',
-            fontSize: 13,
-            letterSpacing: 0.5,
+            fontSize: size >= 40 ? 13 : 9.5,
+            letterSpacing: 0.4,
           }}>
           {getSourceInitials(sourceName)}
         </AppText>
@@ -286,8 +316,6 @@ const ScrollListCard = memo(({
 
   const listWidth = itemRatio > 1.2 ? 110 : LIST_POSTER_WIDTH;
   const listHeight = Math.round(listWidth / itemRatio);
-  const showPosterBadge = viewType === 1 ? activeTag.length > 0 : isLive;
-  const posterBadgeText = viewType === 1 ? activeTag.toUpperCase() : 'LIVE';
 
   return (
     <Pressable
@@ -339,19 +367,17 @@ const ScrollListCard = memo(({
             height: '100%',
           }}
         />
-        {showPosterBadge ? (
+        {isLive ? (
           <View
             style={{
               position: 'absolute',
               top: 5,
-              right: 5,
-              maxWidth: '90%',
+              left: 5,
               borderRadius: 5,
               overflow: 'hidden',
               zIndex: 10,
               elevation: 6,
-              backgroundColor:
-                isLive && viewType !== 1 ? '#DC2626' : 'rgba(0, 0, 0, 0.65)',
+              backgroundColor: '#DC2626',
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.35,
@@ -361,29 +387,43 @@ const ScrollListCard = memo(({
               intensity={45}
               tint="systemMaterialDark"
               style={{
-                backgroundColor:
-                  isLive && viewType !== 1
-                    ? 'rgba(220, 38, 38, 0.85)'
-                    : 'rgba(0, 0, 0, 0.20)',
+                backgroundColor: 'rgba(220, 38, 38, 0.85)',
                 paddingHorizontal: 6,
                 paddingVertical: 2,
               }}>
               <AppText
                 role="labelSmallEmphasized"
                 numberOfLines={1}
-                ellipsizeMode="tail"
                 style={{
                   color: '#FFFFFF',
                   fontWeight: '800',
-                  fontSize: 9.5,
+                  fontSize: 9,
                   letterSpacing: 0.5,
-                  textShadowColor: 'rgba(0, 0, 0, 0.85)',
-                  textShadowOffset: { width: 0, height: 1 },
-                  textShadowRadius: 3,
                 }}>
-                {posterBadgeText}
+                LIVE
               </AppText>
             </BlurView>
+          </View>
+        ) : null}
+        {viewType === 1 && sourceName.length > 0 && resolvedLogo ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 5,
+              right: 5,
+              zIndex: 10,
+              elevation: 6,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.55,
+              shadowRadius: 4,
+            }}>
+            <ProviderSourceLogo
+              sourceName={sourceName}
+              logoUrl={resolvedLogo.url}
+              accent={resolvedLogo.accent}
+              size={26}
+            />
           </View>
         ) : null}
       </View>
@@ -442,6 +482,7 @@ const ScrollListCard = memo(({
               sourceName={sourceName}
               logoUrl={resolvedLogo.url}
               accent={resolvedLogo.accent}
+              size={48}
             />
           ) : null}
         </View>
