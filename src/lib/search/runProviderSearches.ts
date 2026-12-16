@@ -16,7 +16,7 @@ export type ProviderSearchOutcome<T> = {posts: T[]} | {error: string};
 export const runProviderSearches = async <P, T>({
   providers,
   concurrency = 2,
-  timeoutMs = 25_000,
+  timeoutMs = 60_000,
   signal,
   search,
   onSettled,
