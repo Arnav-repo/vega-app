@@ -31,8 +31,8 @@ module.exports = () => {
   const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
-  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : 'com.vega';
-  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : 'com.vega';
+  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app.custom' : 'com.vega.custom';
+const APP_SCHEME = IS_PLAYSTORE ? 'vegaappcustom' : 'com.vega.custom';
   const plugins = [
     './plugins/with-custom-native-modules.js',
     './plugins/with-distribution-channel.js',
@@ -156,9 +156,9 @@ module.exports = () => {
   ];
   return {
     expo: {
-      name: 'Vega',
-      scheme: [APP_SCHEME, 'vega-cast', 'vega'],
-      displayName: 'Vega',
+name: 'Vega Custom',
+scheme: [APP_SCHEME, 'vega-cast-custom', 'vega-custom'],
+displayName: 'Vega Custom',
       jsEngine: 'hermes',
       newArchEnabled: true,
       autolinking: {exclude: ['expo-splash-screen']},
